@@ -1,0 +1,13 @@
+[project]
+name = "semantic-search"
+version = "0.1.0"
+description = "Motor de busca semântica (Word2Vec + similaridade de cosseno) sobre metadados de imagens de sensoriamento remoto"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "flask>=3.0",
+    "gunicorn>=23.0",
+    "psycopg[binary]>=3.2",
+    "gensim>=4.3",
+    "spacy>=3.7",
+    "nltk>=3.9",
+]
