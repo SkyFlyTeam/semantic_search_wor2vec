@@ -40,7 +40,7 @@ Diagrams (flowchart, DER, UML) are in [docs/semantic_search_uml.drawio](docs/sem
    ```
 
 2. **Word2Vec model.** Download a pre-trained Portuguese Word2Vec model (e.g. NILC skip-gram,
-   http://nilc.icmc.usp.br/embeddings) and convert it to gensim's format, saving it as
+   https://huggingface.co/collections/nilc-nlp/nilc-embeddings) and convert it to gensim's format, saving it as
    `models/w2v.kv`. The container reads it from `/app/models/w2v.kv`.
 
 3. **Images.** Put the image files in `images/`. The `path` column of `metadata_table` stores

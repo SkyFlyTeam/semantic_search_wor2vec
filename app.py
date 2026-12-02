@@ -1,11 +1,19 @@
+import logging
 import os
 
 import psycopg
 from flask import Flask, jsonify
 
+from bootstrap import initialize
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+
 DATABASE_URL = os.environ["DATABASE_URL"]
 
 app = Flask(__name__)
+
+# Initialization pipeline: runs once per process, when the app is imported.
+vec_model = initialize()
 
 
 @app.get("/")
