@@ -10,6 +10,7 @@ dependencies = [
     "gensim>=4.3",
     "spacy>=3.7",
     "nltk>=3.9",
+    "pyspellchecker>=0.9.1",
 ]
 
 [dependency-groups]
