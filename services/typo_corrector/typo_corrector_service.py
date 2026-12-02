@@ -13,7 +13,8 @@ def strip_accents(text: str) -> str:
     return "".join(char for char in decomposed if unicodedata.category(char) != "Mn")
 
 
-class TypoCorrector(Service[list[str], list[str]]):
+
+class TypoCorrectorService(Service[list[str], list[str]]):
 
     def __init__(self, language='pt', distance=2,
                  abbreviations_path=ABBREVIATIONS_PATH, domain_terms_path=DOMAIN_TERMS_PATH):
@@ -81,15 +82,3 @@ class TypoCorrector(Service[list[str], list[str]]):
 
         # Restore accents on domain terms ("catalogo" -> "catálogo"), whether typed that way or produced by the correction
         return [self.unaccented_domain_terms.get(token.lower(), token) for token in corrected_tokens]
-
-
-
-
-def teste():
-    typo_corrector = TypoCorrector()
-    tokens = ["qnts", "imgs","de", "agua", "foram", "tiradas", "por", "vant", "em", "jan", "no", "fds"]
-    corrected_tokens = typo_corrector.execute(tokens)
-    print(corrected_tokens)
-
-if __name__ == "__main__":
-    teste()

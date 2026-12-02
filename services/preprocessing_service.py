@@ -5,7 +5,7 @@ import spacy
 
 from models import ProcessedQuery
 from services.service import Service
-from services.typo_corrector_service import TypoCorrectorService
+from services.typo_corrector import TypoCorrectorService
 
 DATE_PATTERN = re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b")
 
