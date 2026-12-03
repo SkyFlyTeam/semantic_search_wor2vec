@@ -20,13 +20,17 @@ Diagrams (flowchart, DER, UML) are in [docs/semantic_search_uml.drawio](docs/sem
 
 ```
 .
-├── app.py                  # Flask application
+├── app.py                  # Flask controller (page + JSON API)
+├── templates/index.html    # Single page (front-end)
+├── static/css/style.css    # Front-end styles
+├── static/js/app.js        # Front-end logic (plain JavaScript)
 ├── pyproject.toml          # Python dependencies (managed by uv)
 ├── uv.lock                 # Locked dependency versions
 ├── Dockerfile
 ├── compose.yaml            # Base services: web + db
 ├── compose.override.yaml   # Dev overrides (debug server, live reload, db port)
 ├── db/init/01_schema.sql   # Database schema, applied on the first start
+├── db/init/02_seed.sql     # Image catalog (57 images), applied on the first start
 ├── models/                 # Word2Vec files (not versioned, mounted into the container)
 ├── images/                 # Image files (mounted into the container)
 └── docs/                   # Diagrams
@@ -43,8 +47,10 @@ Diagrams (flowchart, DER, UML) are in [docs/semantic_search_uml.drawio](docs/sem
    https://huggingface.co/collections/nilc-nlp/nilc-embeddings) and convert it to gensim's format, saving it as
    `models/w2v.kv`. The container reads it from `/app/models/w2v.kv`.
 
-3. **Images.** Put the image files in `images/`. The `path` column of `metadata_table` stores
-   each file name relative to this folder.
+3. **Images.** The 57 catalog images are already in `images/` and `db/init/02_seed.sql` inserts
+   their metadata. The `path` column of `metadata_table` stores each file name relative to this
+   folder. Satellite images: NASA GIBS / HLS (Landsat 8/9 and Sentinel-2). Drone images:
+   OpenAerialMap, CC-BY 4.0.
 
 4. **Build the image:**
    ```bash
@@ -116,6 +122,75 @@ After changing the schema, reset the volume with `docker compose down -v`. This 
 | `metadata_table` | Image catalog: `category` (vegetação, solo exposto, água), `date`, `origin`, `path` |
 | `intent` | Reference intents: `name`, SQL `query` (with a `{where}` placeholder for filters), `kind` (count, list, group) |
 | `intent_example` | Example sentences of each intent, used to build the reference embeddings |
+
+## Front-end and API
+
+The single page (`templates/index.html` + `static/`) is plain HTML, CSS and JavaScript served by
+Flask. It opens showing the whole catalog. Clicking an image opens its record (id, category, date,
+origin, file), and each search shows the steps of the flowchart in the UML: input → preprocessing
+(tokens) → filters → Word2Vec sentence embedding → cosine similarity with the reference sentences →
+parameterized SQL and answer.
+
+| Route | Description |
+|---|---|
+| `GET /` | Single page |
+| `POST /api/search` | Body `{"query": "..."}` (1–300 characters). Returns `SearchResponse` |
+| `GET /api/images` | Every record of `metadata_table`, newest first |
+| `GET /images/<id>` | Image file of one record (404 if it does not exist) |
+| `GET /health` | Database health check |
+
+`POST /api/search` returns the `SearchResponse` of the UML:
+
+```json
+{
+  "answer": "Encontrei 9 imagens de água obtidas por satélite.",
+  "images": [{"id": 12, "category": "água", "date": "15/04/2022", "origin": "satélite",
+              "path": "agua_satelite_01.jpg", "url": "/images/12"}],
+  "debug": {
+    "mock": true,
+    "tokens": ["mostre", "imagens", "água", "satélite"],
+    "dates": [],
+    "filters": {"categories": ["água"], "origins": ["satélite"], "dates": [], "years": []},
+    "embedding": {"dimensions": 50, "preview": [-0.15, 0.062], "words_used": ["mostre", "imagens"],
+                  "words_ignored": ["água", "satélite"]},
+    "references": [{"intent": "list_filtered", "example": "quais imagens possuem vegetação", "score": 0.894}],
+    "intent": "list_filtered", "kind": "list", "score": 0.894, "threshold": 0.6,
+    "sql": "SELECT * FROM metadata_table WHERE category = ANY(%(categories)s) AND origin = ANY(%(origins)s) ORDER BY date DESC",
+    "params": {"categories": ["água"], "origins": ["satélite"]}
+  }
+}
+```
+
+The page hides any step whose `debug` field is missing, so the real engine can fill them gradually.
+
+### Temporary engine (mock)
+
+While the `SearchEngine` (Word2Vec + cosine) is not merged, `app.py` uses
+`services/mock_search_engine.py`. The answer, the images and the counts are **real** (queried on
+PostgreSQL). The NLP debug data (tokens, embedding, cosine scores) is **simulated**: the response
+has `debug.mock = true` and the page shows a warning. To plug in the real engine, change the line
+`engine = MockSearchEngine(repository)` in `app.py`. The new engine must keep
+`search(text) -> SearchResponse`.
+
+### Adding or duplicating an image
+
+Insert a record directly in the database; the next search already counts it:
+
+```bash
+docker compose exec db psql -U postgres -d sensoriamento -c \
+  "INSERT INTO metadata_table (category, date, origin, path) VALUES ('vegetação', '2026-11-01', 'drone', 'vegetacao_drone_01.jpg');"
+```
+
+To make it permanent, add the line to `db/init/02_seed.sql` and reset the volume
+(`docker compose down -v`).
+
+### Tests
+
+`tests/test_app.py` checks the routes with a fake repository (no database needed):
+
+```bash
+uv run pytest
+```
 
 ## Configuration
 

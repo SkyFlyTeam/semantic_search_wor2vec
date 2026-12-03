@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Busca Semântica · Word2Vec</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <p class="eyebrow">Processamento de Linguagem Natural · Problema PC.5</p>
+      <h1>Busca Semântica de Imagens de Sensoriamento Remoto</h1>
+      <p class="subtitle">
+        Pergunte em português. O motor pré-processa a frase, extrai os filtros, gera o
+        <strong>embedding Word2Vec</strong> da frase, compara com as frases de referência por
+        <strong>similaridade de cosseno</strong> e executa a <strong>SQL</strong> correspondente
+        no PostgreSQL.
+      </p>
+      <ul id="stats" class="stats" aria-label="Resumo do catálogo"></ul>
+    </div>
+  </header>
+
+  <main>
+    <form id="form" class="busca" autocomplete="off">
+      <label class="visualmente-oculto" for="pergunta">Pergunta</label>
+      <input id="pergunta" name="query" type="text" maxlength="300"
+             placeholder="Ex.: quantas imagens de vegetação existem?">
+      <button type="submit">Buscar</button>
+    </form>
+
+    <div class="exemplos" aria-label="Exemplos de perguntas">
+      {% for exemplo in examples %}
+      <button type="button" class="chip" data-pergunta="{{ exemplo }}">{{ exemplo }}</button>
+      {% endfor %}
+    </div>
+
+    <section id="resposta" class="resposta escondido" aria-live="polite">
+      <p class="resposta-rotulo">Resposta</p>
+      <p id="mensagem" class="mensagem"></p>
+      <span id="confianca" class="confianca escondido"></span>
+    </section>
+
+    <section id="pipeline" class="painel escondido" aria-label="Etapas do motor de busca">
+      <h2>Como o motor chegou a esta resposta</h2>
+      <!-- MOCK: aviso exibido só enquanto o backend usa o motor simulado (debug.mock = true).
+           Pode ser removido depois que o SearchEngine real estiver no app.py. -->
+      <p id="aviso-mock" class="aviso-mock escondido">
+        Dados de depuração simulados: o motor Word2Vec ainda está em desenvolvimento.
+        A resposta e as imagens já vêm do PostgreSQL.
+      </p>
+      <ol id="etapas" class="etapas"></ol>
+    </section>
+
+    <section class="bloco-resultados">
+      <div class="cabecalho-resultados">
+        <h2 id="titulo-resultados">Catálogo de imagens</h2>
+        <button id="ver-catalogo" type="button" class="link escondido">Ver catálogo completo</button>
+      </div>
+      <p class="dica-clique">Clique em uma imagem para ver a ficha com todos os metadados.</p>
+      <div id="resultados" class="resultados"></div>
+    </section>
+  </main>
+
+  <dialog id="ficha" class="ficha" aria-labelledby="ficha-titulo">
+    <button id="ficha-fechar" type="button" class="ficha-fechar" aria-label="Fechar">×</button>
+    <div class="ficha-corpo">
+      <img id="ficha-imagem" alt="">
+      <div class="ficha-dados">
+        <h2 id="ficha-titulo"></h2>
+        <dl id="ficha-lista"></dl>
+        <a id="ficha-abrir" class="link" target="_blank" rel="noopener">Abrir o arquivo da imagem</a>
+      </div>
+    </div>
+  </dialog>
+
+  <footer>
+    <p>
+      Pipeline: datas (regex) → minúsculas → tokenização (spaCy) → correção ortográfica →
+      stopwords (NLTK) → filtros → embedding Word2Vec (média dos vetores) → cosseno → SQL (PostgreSQL).
+    </p>
+    <p class="creditos">
+      Imagens de satélite: NASA GIBS / HLS (Landsat 8/9 e Sentinel-2).
+      Imagens de drone: OpenAerialMap, licença CC-BY 4.0.
+    </p>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
