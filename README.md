@@ -21,6 +21,8 @@ Diagrams (flowchart, DER, UML) are in [docs/semantic_search_uml.drawio](docs/sem
 ```
 .
 ├── app.py                  # Flask controller (page + JSON API)
+├── bootstrap.py            # Initialization: loads Word2Vec, builds the SearchEngine and reference embeddings
+├── services/               # SearchEngine and the services of the UML (preprocessing, filters, embedding, cosine, SQL)
 ├── templates/index.html    # Single page (front-end)
 ├── static/css/style.css    # Front-end styles
 ├── static/js/app.js        # Front-end logic (plain JavaScript)
@@ -31,6 +33,7 @@ Diagrams (flowchart, DER, UML) are in [docs/semantic_search_uml.drawio](docs/sem
 ├── compose.override.yaml   # Dev overrides (debug server, live reload, db port)
 ├── db/init/01_schema.sql   # Database schema, applied on the first start
 ├── db/init/02_seed.sql     # Image catalog (57 images), applied on the first start
+├── db/init/03_intents.sql  # Reference intents (SQL) and example sentences, applied on the first start
 ├── models/                 # Word2Vec files (not versioned, mounted into the container)
 ├── images/                 # Image files (mounted into the container)
 └── docs/                   # Diagrams
@@ -147,15 +150,14 @@ parameterized SQL and answer.
   "images": [{"id": 12, "category": "água", "date": "15/04/2022", "origin": "satélite",
               "path": "agua_satelite_01.jpg", "url": "/images/12"}],
   "debug": {
-    "mock": true,
     "tokens": ["mostre", "imagens", "água", "satélite"],
     "dates": [],
     "filters": {"categories": ["água"], "origins": ["satélite"], "dates": [], "years": []},
-    "embedding": {"dimensions": 50, "preview": [-0.15, 0.062], "words_used": ["mostre", "imagens"],
+    "embedding": {"dimensions": 50, "preview": [-0.15, 0.062], "words_used": ["mostre", "imagens", "por"],
                   "words_ignored": ["água", "satélite"]},
-    "references": [{"intent": "list_filtered", "example": "quais imagens possuem vegetação", "score": 0.894}],
-    "intent": "list_filtered", "kind": "list", "score": 0.894, "threshold": 0.6,
-    "sql": "SELECT * FROM metadata_table WHERE category = ANY(%(categories)s) AND origin = ANY(%(origins)s) ORDER BY date DESC",
+    "references": [{"intent": "list_images", "example": "Mostre as imagens", "score": 0.925}],
+    "intent": "list_images", "kind": "list", "score": 0.925, "threshold": 0.75,
+    "sql": "SELECT id, category, date, origin, path FROM metadata_table WHERE category = ANY(%(categories)s) AND origin = ANY(%(origins)s) ORDER BY date DESC, id DESC",
     "params": {"categories": ["água"], "origins": ["satélite"]}
   }
 }
@@ -163,14 +165,18 @@ parameterized SQL and answer.
 
 The page hides any step whose `debug` field is missing, so the real engine can fill them gradually.
 
-### Temporary engine (mock)
+### Search engine
 
-While the `SearchEngine` (Word2Vec + cosine) is not merged, `app.py` uses
-`services/mock_search_engine.py`. The answer, the images and the counts are **real** (queried on
-PostgreSQL). The NLP debug data (tokens, embedding, cosine scores) is **simulated**: the response
-has `debug.mock = true` and the page shows a warning. To plug in the real engine, change the line
-`engine = MockSearchEngine(repository)` in `app.py`. The new engine must keep
-`search(text) -> SearchResponse`.
+`bootstrap.initialize()` runs once per process when `app.py` is imported: it loads the Word2Vec
+model, reads the intents and their example sentences from PostgreSQL (`intent`, `intent_example`),
+preprocesses and embeds each example, and keeps the vectors in memory. `SearchEngine.search()` then
+follows the flowchart: `PreprocessingService` → `SlotExtractorService` (filters) →
+`EmbeddingService` (filter words are left out of the embedding) → `SimilarityService` (best cosine;
+below the threshold the answer is *"Não entendi, reformule a pergunta."*) → `QueryBuilder` (fills the
+intent's `{where}` with parameterized filters) → `MetadataRepository.run()` → `ResponseFormatter`.
+
+To teach the engine a new way of asking, add a row to `intent_example` (or to
+`db/init/03_intents.sql` and reset the volume) and restart the app.
 
 ### Adding or duplicating an image
 
@@ -186,7 +192,8 @@ To make it permanent, add the line to `db/init/02_seed.sql` and reset the volume
 
 ### Tests
 
-`tests/test_app.py` checks the routes with a fake repository (no database needed):
+The tests use fakes for the database and a tiny hand-made Word2Vec, so they need neither
+PostgreSQL nor the model file:
 
 ```bash
 uv run pytest
@@ -201,6 +208,7 @@ uv run pytest
 | `POSTGRES_DB` | `sensoriamento` | Database name |
 | `WEB_PORT` | `5000` | Host port for the web app |
 | `DB_PORT` | `5432` | Host port for PostgreSQL (dev only) |
+| `SIMILARITY_THRESHOLD` | `0.75` | Minimum cosine similarity to answer a question |
 
 The `web` container also gets `DATABASE_URL`, `W2V_PATH` (`/app/models/w2v.kv`) and
 `IMAGE_DIR` (`/app/images`).

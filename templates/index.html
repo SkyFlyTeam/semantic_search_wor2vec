@@ -41,17 +41,6 @@
       <span id="confianca" class="confianca escondido"></span>
     </section>
 
-    <section id="pipeline" class="painel escondido" aria-label="Etapas do motor de busca">
-      <h2>Como o motor chegou a esta resposta</h2>
-      <!-- MOCK: aviso exibido só enquanto o backend usa o motor simulado (debug.mock = true).
-           Pode ser removido depois que o SearchEngine real estiver no app.py. -->
-      <p id="aviso-mock" class="aviso-mock escondido">
-        Dados de depuração simulados: o motor Word2Vec ainda está em desenvolvimento.
-        A resposta e as imagens já vêm do PostgreSQL.
-      </p>
-      <ol id="etapas" class="etapas"></ol>
-    </section>
-
     <section class="bloco-resultados">
       <div class="cabecalho-resultados">
         <h2 id="titulo-resultados">Catálogo de imagens</h2>
@@ -59,6 +48,13 @@
       </div>
       <p class="dica-clique">Clique em uma imagem para ver a ficha com todos os metadados.</p>
       <div id="resultados" class="resultados"></div>
+    </section>
+
+    <section id="pipeline" class="painel escondido" aria-label="Etapas do motor de busca">
+      <details class="recolhivel">
+        <summary><h2>Como o motor chegou a esta resposta</h2></summary>
+        <ol id="etapas" class="etapas"></ol>
+      </details>
     </section>
   </main>
 

@@ -16,10 +16,8 @@ from dataclasses import asdict
 import psycopg
 from flask import Flask, abort, jsonify, render_template, request, send_from_directory
 
-from services.metadata_repository import MetadataRepository
-from services.mock_search_engine import MockSearchEngine  # MOCK: trocar pelo SearchEngine real (ver abaixo)
-
 from bootstrap import initialize
+from services.metadata_repository import MetadataRepository
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -44,26 +42,9 @@ app.json.ensure_ascii = False
 
 repository = MetadataRepository(DATABASE_URL)
 
-# ============================================================================
-# ⚠️  MOCK — MOTOR DE BUSCA SIMULADO (TEMPORÁRIO)
-# ----------------------------------------------------------------------------
-# TODO(trocar para o real): quando o SearchEngine (Word2Vec + cosseno) for
-# mergeado, substituir a linha abaixo por algo como:
-#
-#     from services.search_engine import SearchEngine
-#     engine = SearchEngine(...)        # pré-processamento, filtros, embedding,
-#                                       # similaridade, QueryBuilder, repository
-#
-# O motor real precisa manter a mesma interface:
-#     engine.search(text: str) -> SearchResponse(answer, images, debug)
-# e, quando for real, NÃO enviar debug["mock"] = True (a faixa amarela de
-# "dados simulados" na página some sozinha).
-# Depois disso, apagar services/mock_search_engine.py.
-# ============================================================================
-engine = MockSearchEngine(repository)  # MOCK: trocar pelo SearchEngine real
-
-# Initialization pipeline: runs once per process, when the app is imported.
-vec_model = initialize()
+# Initialization pipeline (bootstrap.py): loads Word2Vec and builds the reference
+# embeddings of the intents. Runs once per process, when the app is imported.
+engine = initialize(repository)
 
 
 @app.get("/")
