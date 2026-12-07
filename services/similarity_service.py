@@ -28,6 +28,10 @@ class SimilarityService(Service[list[float], MatchResult]):
 
         return dot / (norm_a * norm_b)
 
+    def scores(self, input: list[float]) -> list[float]:
+        """Cosine of the query vector with each reference, in the order they were added."""
+        return [self._cosine(input, ref_vec) for _, ref_vec in self.references]
+
     def execute(self, input: list[float]) -> MatchResult:
         """
         Returns the reference intent most similar to the query vector.
@@ -36,8 +40,7 @@ class SimilarityService(Service[list[float], MatchResult]):
         best_intent: Intent | None = None
         best_score = 0.0
 
-        for intent, ref_vec in self.references:
-            score = self._cosine(input, ref_vec)
+        for (intent, _), score in zip(self.references, self.scores(input)):
             if best_intent is None or score > best_score:
                 best_intent, best_score = intent, score
 

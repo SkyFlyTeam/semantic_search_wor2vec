@@ -8,7 +8,6 @@ const blocoResposta = document.getElementById("resposta");
 const mensagem = document.getElementById("mensagem");
 const confianca = document.getElementById("confianca");
 const pipeline = document.getElementById("pipeline");
-const avisoMock = document.getElementById("aviso-mock");
 const etapas = document.getElementById("etapas");
 const resultados = document.getElementById("resultados");
 const tituloResultados = document.getElementById("titulo-resultados");
@@ -17,13 +16,11 @@ const stats = document.getElementById("stats");
 const ficha = document.getElementById("ficha");
 
 const NOME_INTENCAO = {
-  count_all: "contar todas as imagens",
-  count_filtered: "contar imagens com filtro",
-  list_all: "listar todas as imagens",
-  list_filtered: "listar imagens com filtro",
-  group_category: "contar por categoria",
-  group_origin: "contar por origem",
-  most_recent: "imagens mais recentes",
+  count_images: "contar imagens",
+  list_images: "listar imagens",
+  most_recent: "imagem mais recente",
+  group_by_category: "contar por categoria",
+  group_by_origin: "contar por origem",
 };
 const NOME_TIPO = { count: "contagem", list: "lista", group: "agrupamento" };
 
@@ -175,10 +172,6 @@ function renderizarEtapas(dados, pergunta) {
   const d = dados.debug || {};
   etapas.innerHTML = "";
   pipeline.classList.remove("escondido");
-  // MOCK: a faixa amarela aparece enquanto o backend responder debug.mock = true.
-  // Quando o SearchEngine real entrar no lugar do mock, ela some sozinha (não precisa mexer aqui).
-  avisoMock.classList.toggle("escondido", !d.mock);
-
   // 1 — entrada
   etapa(1, "Entrada do usuário", "templates/index.html → app.py · POST /api/search")
     .append(criar("p", "citacao", `“${pergunta}”`));
